@@ -8,13 +8,17 @@ import { PAGES, renderPageHtml } from "./src/seo.js";
 // pour que les crawlers sans JS voient les bonnes métadonnées.
 function prerenderMeta() {
   let outDir;
+  let ssr = false;
   return {
     name: "rimbot-prerender-meta",
     apply: "build",
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
+      ssr = Boolean(config.build.ssr);
     },
     closeBundle() {
+      // Le build SSR (prérendu) ne produit pas de HTML.
+      if (ssr) return;
       const html = readFileSync(resolve(outDir, "index.html"), "utf8");
       for (const [path, page] of Object.entries(PAGES)) {
         if (page.file) writeFileSync(resolve(outDir, page.file), renderPageHtml(html, path));
