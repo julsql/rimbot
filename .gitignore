@@ -165,6 +165,7 @@ cython_debug/
 # Node / frontend
 node_modules/
 frontend/dist/
+frontend/dist-ssr/
 frontend/coverage/
 frontend/.vite/
 frontend/cypress/videos/
