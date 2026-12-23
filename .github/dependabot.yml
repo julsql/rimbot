@@ -9,6 +9,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      pip:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # Frontend React (npm)
   - package-ecosystem: "npm"
@@ -19,6 +23,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # Docker images
   - package-ecosystem: "docker"
@@ -31,6 +39,13 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      docker:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -40,3 +55,7 @@ updates:
     commit-message:
       prefix: "ci"
       include: "scope"
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
