@@ -1,72 +1,122 @@
-# Rimbot — Monorepo
+# Rimbot
 
-Générateur de poèmes français aléatoires. Projet sous forme de monorepo : **API Flask** + **base PostgreSQL** seedée + **front React (Vite)**, le tout dockerisé et testé en CI (tests unitaires, intégration et e2e).
+Random French poem generator. A monorepo made of a **Flask API**, a seeded **PostgreSQL** database and a **React (Vite)** front end, fully dockerised and tested in CI (unit, integration and end-to-end tests).
 
-> [rimbot.julsql.fr](http://rimbot.julsql.fr)
+Live: [rimbot.julsql.fr](http://rimbot.julsql.fr)
 
-## Aperçu
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/generator.jpg" alt="Formulaire du générateur" width="49%">
-  <img src="docs/screenshots/poem.jpg" alt="Haïku généré" width="49%">
+  <img src="docs/screenshots/generator.jpg" alt="Generator form" width="49%">
+  <img src="docs/screenshots/poem.jpg" alt="Generated haiku" width="49%">
 </p>
 
-## Sommaire
+## Table of contents
 
-- [Architecture](#architecture)
-- [Démarrage rapide (Docker)](#démarrage-rapide-docker)
-- [Développement local](#développement-local)
+- [Features](#features)
+- [Stack](#stack)
+- [Project structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Quick start (Docker)](#quick-start-docker)
+- [Configuration](#configuration)
+- [Local development](#local-development)
 - [Tests](#tests)
 - [CI / CD](#ci--cd)
 - [API](#api)
-- [Régénérer le seed depuis le SQLite original](#régénérer-le-seed-depuis-le-sqlite-original)
-- [Recalculer les syllabes des phrases](#recalculer-les-syllabes-des-phrases)
+- [Regenerating the seed from the original SQLite database](#regenerating-the-seed-from-the-original-sqlite-database)
+- [Recomputing sentence syllable counts](#recomputing-sentence-syllable-counts)
+- [Author](#author)
 
-## Architecture
+## Features
+
+- Generates French poems from a rhyme scheme (for example `ABBA CDDC EEF GGF`).
+- Optional constraints on the number of syllables and on the rhyme sounds.
+- Preview of the requested form and constraints before generating.
+- Help page listing the sounds that can be used as rhymes.
+- REST API documented with OpenAPI and Swagger UI.
+
+## Stack
+
+- **Backend:** Python 3.15, Flask, psycopg 3
+- **Frontend:** React 19, React Router, Vite, axios, served by nginx in production
+- **Database:** PostgreSQL 18
+- **Tests:** pytest, Vitest + Testing Library, Cypress
+- **Delivery:** Docker, GitHub Actions, GitHub Container Registry
+
+## Project structure
 
 ```
 .
-├── backend/              # API Flask (Python 3.15) + générateur
+├── backend/              # Flask API (Python 3.15) + generator
 │   ├── app/
-│   │   ├── routes/       # Blueprints HTTP (poem, help, health)
-│   │   ├── services/     # Algorithme de génération
-│   │   ├── db.py         # Pool psycopg
+│   │   ├── routes/       # HTTP blueprints (poem, help, health, docs)
+│   │   ├── services/     # Generation algorithm
+│   │   ├── db.py         # psycopg pool
 │   │   └── config.py
 │   ├── tests/            # pytest
 │   └── Dockerfile
-├── frontend/             # SPA React (Vite) + nginx en prod
+├── frontend/             # React SPA (Vite) + nginx in production
 │   ├── src/
 │   │   ├── pages/        # HomePage, HelpPage
 │   │   ├── components/   # PoemForm, PoemDisplay
-│   │   ├── api/          # client axios
-│   │   └── __tests__/    # vitest + Testing Library
-│   ├── cypress/e2e/      # tests e2e Cypress
+│   │   ├── api/          # axios client
+│   │   └── __tests__/    # Vitest + Testing Library
+│   ├── cypress/e2e/      # Cypress end-to-end tests
 │   └── Dockerfile
-├── db/                   # Image Postgres avec seed automatique
-│   ├── init/             # 01_schema.sql + 02_seed.sql + CSV
+├── db/                   # Postgres image with automatic seeding
+│   ├── init/             # 01_schema.sql + 02_seed.sql + CSV files
 │   ├── scripts/          # export_from_sqlite.py, compute_syllabes.py
 │   └── Dockerfile
+├── poeme/                # Former Django app, kept temporarily for reference
 ├── docker-compose.yml
 └── .github/workflows/    # CI/CD
 ```
 
-## Démarrage rapide (Docker)
+## Prerequisites
 
-Pré-requis : Docker + Docker Compose v2.
+- Docker with Docker Compose v2
+- For local development: Python 3.15 and Node.js 26 (the versions used by CI)
+
+## Quick start (Docker)
+
+Create a `.env` file at the repository root (it is required by `docker-compose.yml` and is not versioned):
+
+```dotenv
+POSTGRES_USER=rimbot
+POSTGRES_PASSWORD=rimbot
+POSTGRES_DB=rimbot
+DATABASE_URL=postgresql://rimbot:rimbot@db:5432/rimbot
+```
+
+These values are meant for local use only. Then:
 
 ```bash
-cp .env.example .env       # facultatif (valeurs par défaut OK)
 docker compose up --build
 ```
 
-- Front : http://localhost:8080
-- API   : http://localhost:5000/api/health
-- DB    : `localhost:5432` (user/pwd/db = `rimbot`)
+- Front end: http://localhost:8004
+- API: http://localhost:5001/api/health
+- Database: `localhost:5435`
 
-Le premier démarrage est plus long : Postgres exécute les scripts d'init et
-charge ~143 000 lignes via `\copy`.
+The first start takes longer: Postgres runs the init scripts and loads about 143,000 rows with `\copy`.
 
-## Développement local
+## Configuration
+
+| Variable | Used by | Description |
+|----------|---------|-------------|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | database | Credentials and database name created on first start. |
+| `DATABASE_URL` | backend | PostgreSQL connection string. Defaults to `postgresql://rimbot:rimbot@localhost:5432/rimbot`. |
+| `CORS_ORIGINS` | backend | Comma-separated allowed origins (default `*`). |
+| `FLASK_DEBUG` | backend | Enables debug mode (default off). |
+| `VITE_API_PROXY` | front-end dev server | Target of the `/api` proxy (default `http://localhost:5000`). |
+
+## Local development
+
+Start the database first (needs the `.env` file above):
+
+```bash
+docker compose up -d db
+```
 
 ### Backend
 
@@ -74,8 +124,8 @@ charge ~143 000 lignes via `\copy`.
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-export DATABASE_URL="postgresql://rimbot:rimbot@localhost:5432/rimbot"
-python wsgi.py    # lance Flask en mode dev
+export DATABASE_URL="postgresql://rimbot:rimbot@localhost:5435/rimbot"
+python wsgi.py    # Flask dev server on http://localhost:5000
 ```
 
 ### Frontend
@@ -83,14 +133,14 @@ python wsgi.py    # lance Flask en mode dev
 ```bash
 cd frontend
 npm install
-npm run dev       # http://localhost:5173 (proxy vers :5000 pour /api)
+npm run dev       # http://localhost:5173 (proxies /api to :5000)
 ```
 
 ## Tests
 
 ### Backend (pytest)
 
-Tests unitaires (sans base, faux pool de connexions) :
+Unit tests (no database, fake connection pool):
 
 ```bash
 cd backend
@@ -98,14 +148,15 @@ pip install -r requirements-dev.txt
 pytest -m "not integration"
 ```
 
-Tests d'intégration (vraie Postgres seedée — par ex. celle du compose) :
+Integration tests (real seeded Postgres, for instance the Compose one):
 
 ```bash
-DATABASE_URL=postgresql://rimbot:rimbot@localhost:5432/rimbot \
+cd backend
+DATABASE_URL=postgresql://rimbot:rimbot@localhost:5435/rimbot \
   pytest -m integration
 ```
 
-### Frontend (vitest)
+### Frontend (Vitest)
 
 ```bash
 cd frontend
@@ -113,48 +164,50 @@ npm install
 npm test
 ```
 
-Tests basés sur Testing Library + jsdom. Les appels API sont mockés.
+Based on Testing Library and jsdom. API calls are mocked.
 
-### Frontend (e2e Cypress)
+### End-to-end (Cypress)
 
-Nécessite la stack lancée (`docker compose up`) :
+Requires the running stack (`docker compose up`):
 
 ```bash
 cd frontend
 npm install
-CYPRESS_BASE_URL=http://localhost:8080 npm run test:e2e
+npm run test:e2e    # targets http://localhost:8004; override with CYPRESS_BASE_URL
+```
+
+### Syllable script
+
+From the repository root:
+
+```bash
+python3 -m unittest db/scripts/test_compute_syllabes.py
 ```
 
 ## CI / CD
 
-Cinq workflows GitHub Actions :
+Five GitHub Actions workflows:
 
-- **`backend.yml`** — pytest unitaires + intégration (avec service Postgres
-  seedé) + build Docker.
-- **`frontend.yml`** — vitest + `npm run build` + build Docker.
-- **`e2e.yml`** — démarre la stack via docker-compose, exécute Cypress contre
-  le front réel.
-- **`release.yml`** — sur tag `v*.*.*`, build & push des trois images
-  (`backend`, `frontend`, `db`) vers GHCR (`ghcr.io/<owner>/rimbot-*`).
-- **`docker.yml`** — sur push `main`, build & push des trois images
-  (`backend`, `frontend`, `db`) vers GHCR. Le déploiement est automatique :
-  après le push, la CI notifie le serveur (webhook Keel), qui met à jour ses
-  pods. Pas de SSH ni de `kubectl` manuel.
+- **`backend.yml`**: unit and integration pytest runs (with a seeded Postgres service) and a Docker build.
+- **`frontend.yml`**: Vitest, `npm run build` and a Docker build.
+- **`e2e.yml`**: starts the stack with Docker Compose and runs Cypress against the real front end.
+- **`release.yml`**: on a `v*.*.*` tag (or manual run), builds and pushes the three images (`backend`, `frontend`, `db`) to GHCR (`ghcr.io/<owner>/rimbot-*`).
+- **`docker.yml`**: on push to `main` (or manual run), builds and pushes the same three images to GHCR. Deployment is automatic: after the push, CI notifies the server (Keel webhook), which updates its pods. No SSH and no manual `kubectl`.
 
 ## API
 
-Toutes les routes sont préfixées par `/api`.
+All routes are prefixed with `/api`.
 
-| Méthode | Route                  | Description                                    |
-|---------|------------------------|------------------------------------------------|
-| GET     | `/api/health`          | Vérifie le pool DB.                            |
-| GET     | `/api/help/syllables`  | Liste des syllabes utilisables comme rime.     |
-| POST    | `/api/poem/preview`    | Aperçu de la forme et des contraintes saisies. |
-| POST    | `/api/poem/generate`   | Génère le poème complet.                       |
-| GET     | `/api/docs/`           | Swagger UI.                                    |
-| GET     | `/api/openapi.json`    | Spécification OpenAPI.                         |
+| Method | Route                 | Description                                |
+|--------|-----------------------|--------------------------------------------|
+| GET    | `/api/health`         | Checks the database pool.                  |
+| GET    | `/api/help/syllables` | List of sounds usable as rhymes.           |
+| POST   | `/api/poem/preview`   | Preview of the form and constraints.       |
+| POST   | `/api/poem/generate`  | Generates the full poem.                   |
+| GET    | `/api/docs/`          | Swagger UI.                                |
+| GET    | `/api/openapi.json`   | OpenAPI specification.                     |
 
-Body JSON pour `preview` / `generate` :
+JSON body for `preview` / `generate`:
 
 ```json
 {
@@ -164,59 +217,42 @@ Body JSON pour `preview` / `generate` :
 }
 ```
 
-Réponse `generate` :
+`generate` response:
 
 ```json
 { "poem": ["Vers 1.", "Vers 2.", "..."], "err1": "", "err2": "" }
 ```
 
-## Régénérer le seed depuis le SQLite original
+## Regenerating the seed from the original SQLite database
 
-Le seed est versionné dans `db/init/seed/*.csv`. Pour le régénérer à partir
-de `PoemeDB.sqlite3` :
+The seed is versioned in `db/init/seed/*.csv`. To regenerate it from `PoemeDB.sqlite3`:
 
 ```bash
 python3 db/scripts/export_from_sqlite.py path/to/PoemeDB.sqlite3 db/init/seed
 ```
 
-## Recalculer les syllabes des phrases
+## Recomputing sentence syllable counts
 
-Lorsqu'on ajoute ou modifie des entrées dans `db/init/seed/phrases.csv`, le
-champ `nbsyllabe` peut être laissé à `0` : le script
-`db/scripts/compute_syllabes.py` le recalcule à partir de `mots.csv` en
-sommant le `nbsyll` de chaque mot composant la phrase.
+When adding or editing entries in `db/init/seed/phrases.csv`, the `nbsyllabe` field can be left at `0`: `db/scripts/compute_syllabes.py` recomputes it from `mots.csv` by summing the `nbsyll` of every word in the sentence.
 
 ```bash
-# Aperçu : affiche les écarts entre la valeur stockée et la valeur calculée,
-# sans modifier le fichier.
+# Preview: prints differences between stored and computed values,
+# without modifying the file.
 python3 db/scripts/compute_syllabes.py --check
 
-# Réécrit phrases.csv en place avec les valeurs calculées.
+# Rewrites phrases.csv in place with the computed values.
 python3 db/scripts/compute_syllabes.py
 ```
 
-Règles appliquées :
+Rules applied:
 
-- Tokenisation par espaces ; les composés à tirets (`là-bas`, `peut-être`,
-  `vois-tu`) sont d'abord cherchés tels quels dans `mots.csv`, puis
-  décomposés en fallback si l'entrée composée est absente.
-- Les apostrophes utiles dans un mot sont conservées (`Aujourd'hui`).
-- Les particules d'élision écrites isolément selon la convention du seed
-  (`L hiver`, `j aime`, `qu il`…) — soit `l`, `d`, `n`, `s`, `j`, `t`, `c`,
-  `m`, `qu`, `jusqu`, `lorsqu`, `puisqu`, `presqu`, `quoiqu` — comptent **0
-  syllabe**, car phonétiquement elles s'agglutinent au mot suivant.
-- Les mots inconnus du dictionnaire sont signalés sur stderr (avec l'id et
-  la phrase pour repérage manuel) et comptés 0 syllabe ; il faut alors
-  corriger l'orthographe dans la phrase, ajouter le mot à `mots.csv`, ou
-  l'inscrire dans le dictionnaire d'appoint `EXTRA_DICT` en tête du script
-  (utile pour les noms propres : poètes, chanteurs, lieux).
+- Tokenisation on spaces; hyphenated compounds (`là-bas`, `peut-être`, `vois-tu`) are first looked up as is in `mots.csv`, then split as a fallback if the compound entry is missing.
+- Apostrophes that belong to a word are kept (`Aujourd'hui`).
+- Elision particles written on their own, following the seed convention (`L hiver`, `j aime`, `qu il`…), namely `l`, `d`, `n`, `s`, `j`, `t`, `c`, `m`, `qu`, `jusqu`, `lorsqu`, `puisqu`, `presqu`, `quoiqu`, count as **0 syllables**, since they merge phonetically with the next word.
+- Words unknown to the dictionary are reported on stderr (with the id and the sentence, to locate them) and count as 0 syllables; fix the spelling in the sentence, add the word to `mots.csv`, or add it to the extra dictionary `EXTRA_DICT` at the top of the script (useful for proper nouns: poets, singers, places).
 
-> Note : le compte produit suit la prononciation standard (le `e` muet ne
-> compte pas), pas la métrique poétique classique où le `e` muet devant
-> consonne intérieure compte une syllabe. Les vers de Verlaine en
-> 9 syllabes apparaissent donc en 8 dans `phrases.csv` — c'est le comportement
-> attendu : le moteur de génération raisonne sur ce même dictionnaire.
+> Note: the resulting count follows standard pronunciation (the mute `e` does not count), not classical French poetic metre, where a mute `e` before a consonant inside a line counts as a syllable. Verlaine's 9-syllable lines therefore show up as 8 in `phrases.csv`. This is expected: the generation engine relies on the same dictionary.
 
-## Auteurs
+## Author
 
-- Jul SQL
+- JulSql
