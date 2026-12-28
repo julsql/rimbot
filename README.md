@@ -45,32 +45,12 @@ Live: [rimbot.julsql.fr](http://rimbot.julsql.fr)
 
 ## Project structure
 
-```
-.
-├── backend/              # Flask API (Python 3.15) + generator
-│   ├── app/
-│   │   ├── routes/       # HTTP blueprints (poem, help, health, docs)
-│   │   ├── services/     # Generation algorithm
-│   │   ├── db.py         # psycopg pool
-│   │   └── config.py
-│   ├── tests/            # pytest
-│   └── Dockerfile
-├── frontend/             # React SPA (Vite) + nginx in production
-│   ├── src/
-│   │   ├── pages/        # HomePage, HelpPage
-│   │   ├── components/   # PoemForm, PoemDisplay
-│   │   ├── api/          # axios client
-│   │   └── __tests__/    # Vitest + Testing Library
-│   ├── cypress/e2e/      # Cypress end-to-end tests
-│   └── Dockerfile
-├── db/                   # Postgres image with automatic seeding
-│   ├── init/             # 01_schema.sql + 02_seed.sql + CSV files
-│   ├── scripts/          # export_from_sqlite.py, compute_syllabes.py
-│   └── Dockerfile
-├── poeme/                # Former Django app, kept temporarily for reference
-├── docker-compose.yml
-└── .github/workflows/    # CI/CD
-```
+| Path | Role |
+| --- | --- |
+| [`backend/`](backend/README.md) | Flask API and poem generator |
+| [`frontend/`](frontend/README.md) | React SPA (Vite), served by nginx in production |
+| [`db/`](db/README.md) | PostgreSQL image with automatic seeding |
+| `poeme/` | Former Django app, kept temporarily for reference |
 
 ## Prerequisites
 
