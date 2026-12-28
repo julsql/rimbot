@@ -35,6 +35,8 @@ python3 db/scripts/compute_syllabes.py           # rewrite phrases.csv
 
 Counts follow spoken French (mute `e` not counted), not classical metre: this is expected.
 
+Counting rules: [seed data](../docs/seed-data.md).
+
 ## Tests
 
 ```bash

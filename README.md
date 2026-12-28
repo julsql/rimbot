@@ -66,6 +66,8 @@ Swagger UI on `/api/docs/`. Routes: `GET /api/health`, `GET /api/help/syllables`
 { "forme": "ABBA CDDC EEF GGF", "sylla": "1=12", "phone": "A=t@t,B=se" }
 ```
 
+Routes and responses: [docs/api.md](docs/api.md).
+
 ## Tests
 
 See [backend](backend/README.md#tests), [frontend](frontend/README.md#tests) and
