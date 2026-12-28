@@ -1,14 +1,21 @@
 # Rimbot database
 
-PostgreSQL 18 image of [Rimbot](../README.md). On first start it creates the schema and loads the
-seed (`init/`).
+PostgreSQL image of [Rimbot](../README.md): creates the schema and loads the French words and sentences
+on first start.
 
-## Prerequisites
+## Features
 
-Docker with Docker Compose, and the [`.env` file](../README.md#quick-start-docker) at the repository
-root. Python 3 for the scripts.
+- Automatic seeding (about 143,000 rows)
+- Scripts to regenerate the seed and recompute syllable counts
 
-## Run
+## Getting started
+
+### Prerequisites
+
+Docker with Docker Compose and the [`.env` file](../README.md#configuration) at the repository root;
+Python 3 for the scripts.
+
+### Run
 
 From the repository root:
 
@@ -18,13 +25,18 @@ docker compose up -d db   # localhost:5435
 
 The init scripts only run on an empty volume.
 
-## Tests
+## Usage
 
-From the repository root:
+```bash
+python3 db/scripts/export_from_sqlite.py path/to/PoemeDB.sqlite3 db/init/seed   # regenerate the seed
+python3 db/scripts/compute_syllabes.py --check   # show syllable count differences
+python3 db/scripts/compute_syllabes.py           # rewrite phrases.csv
+```
+
+Counts follow spoken French (mute `e` not counted), not classical metre: this is expected.
+
+## Tests
 
 ```bash
 python3 -m unittest db/scripts/test_compute_syllabes.py
 ```
-
-The seed scripts are documented in the
-[root README](../README.md#regenerating-the-seed-from-the-original-sqlite-database).
